@@ -4,7 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="theme-color" content="#dcebe5">
+<meta name="theme-color" content="#dce8f5">
+<link rel="manifest" href="/rafiq-al-muthakara/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="رفيق المذاكرة">
+<link rel="apple-touch-icon" href="/rafiq-al-muthakara/icons/icon-192.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%2342665c'/%3E%3Ctext x='50' y='66' font-size='52' text-anchor='middle' fill='%23f2d5a0' font-family='sans-serif' font-weight='bold'%3E%D9%86%3C/text%3E%3C/svg%3E">
 <title>رفيق المذاكرة مع نور — لكل الطلاب</title>
 <style>
@@ -92,6 +97,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 .code-input{font-size:1.55rem!important;font-weight:900;letter-spacing:.22em;text-align:center!important;direction:ltr;min-height:60px!important}
 .btn-block{width:100%}
 .download-note{margin-top:12px;font-size:.92rem;color:var(--muted);position:relative;z-index:1}
+[hidden]{display:none!important}
+.ios-install-card{margin-top:12px;background:var(--card2);border:1.5px solid var(--line);border-radius:16px;padding:12px 16px;font-size:.95rem;position:relative;z-index:1}
 .nour-stage{position:relative;z-index:1;text-align:center}
 .speech{
   background:var(--card);color:var(--ink);border-radius:18px;padding:12px 16px;font-weight:700;
@@ -386,9 +393,14 @@ textarea{min-height:84px;resize:vertical}
       <p>نور بتذاكر جنبك على طول، بتشجعك برسايل، ولو سرحت أو مسكت الموبايل هتبصّلك نظرة تأنيب الضمير الشهيرة. التطبيق بقى لكل الطلاب: اختار سنتك ونوع دراستك ومجالك، وهيتفتحلك موادك بشرحها وامتحاناتها، ودرجاتك هتتجمع ومستواك هيعلى مع كل إجابة صح — وحسابك بيحفظ تقدمك عشان ما يضيعش.</p>
       <div class="hero-actions">
         <button class="btn btn-sun" id="downloadBtn" type="button">⬇ تحميل التطبيق على التلفون</button>
+        <button class="btn btn-teal" type="button" id="installAppBtn" hidden>📲 تثبيت التطبيق</button>
         <button class="btn btn-ghost" type="button" data-goto="focus">ابدأ جلسة تركيز</button>
         <button class="btn btn-ghost" type="button" id="accountPlansBtn" data-goto="account">حسابي والخطط</button>
         <a class="btn btn-whatsapp" id="heroWhatsBtn" href="https://wa.me/201097631898" target="_blank" rel="noopener">للاشتراك ادفع فودافون كاش على: <span class="phone-ltr">0109 763 1898</span></a>
+      </div>
+      <div class="ios-install-card" id="iosInstallCard" hidden>
+        <b>📱 لتثبيت التطبيق على الآيفون:</b>
+        افتحيه من سفاري، دوسي زر المشاركة ⬆️ اللي تحت، واختاري «إضافة إلى الشاشة الرئيسية».
       </div>
       <p class="download-note">التطبيق بيشتغل من رابط المتصفح على طول، وكود التفعيل بيشتغل فيه مباشرة. ولو حبيت تشتغل بدون نت، التحميل بينزّل نفس التطبيق ملف واحد صغير تفتحه من «التنزيلات».</p>
     </div>
@@ -3307,6 +3319,55 @@ function importBackup(){
   $("exportBackupBtn").addEventListener("click",exportBackup);
   $("importBackupBtn").addEventListener("click",importBackup);
 })();
+</script>
+<script>
+/* PWA: زر تثبيت التطبيق + تعليمات الآيفون */
+(function () {
+  var installBtn = document.getElementById("installAppBtn");
+  var iosCard = document.getElementById("iosInstallCard");
+  // التطبيق متثبّت وشغال standalone أصلًا — لا زر ولا تعليمات.
+  var isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+  if (isStandalone) return;
+
+  var deferredPrompt = null;
+
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (iosCard) iosCard.hidden = true;
+    if (installBtn) installBtn.hidden = false;
+  });
+
+  if (installBtn) {
+    installBtn.addEventListener("click", function () {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(function () {
+        deferredPrompt = null;
+        installBtn.hidden = true;
+      }).catch(function () { deferredPrompt = null; });
+    });
+  }
+
+  window.addEventListener("appinstalled", function () {
+    deferredPrompt = null;
+    if (installBtn) installBtn.hidden = true;
+    if (iosCard) iosCard.hidden = true;
+  });
+
+  // الآيفون مفيهوش beforeinstallprompt — نعرض تعليمات سفاري بدل الزر.
+  var ua = window.navigator.userAgent || "";
+  var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (isIOS && iosCard) iosCard.hidden = false;
+})();
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register(
+      "/rafiq-al-muthakara/service-worker.js"
+    ).catch(console.error);
+  });
+}
 </script>
 </body>
 </html>
