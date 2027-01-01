@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://nourhanmohammed1.github.io/rafiq-al-muthakara/sitemap.xml
